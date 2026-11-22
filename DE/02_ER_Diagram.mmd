@@ -1,21 +1,50 @@
-erDiagram
-    %% =========================================================================
-    %% EVENTFLOW — DATABASE ENTITY RELATIONSHIP (ER) DIAGRAM
-    %% Source: backend/prisma/schema.prisma & PostgreSQL public schema
-    %% =========================================================================
+%% =========================================================================
+%% EVENTFLOW — DATABASE ENTITY RELATIONSHIP (ER) DIAGRAM
+%% Notation: Peter Chen Classic ER Notation & Relational Schema Mapping
+%% Database: PostgreSQL Public Schema (backend/prisma/schema.prisma)
+%% =========================================================================
 
-    User ||--o{ Event : "organizes (1:N)"
-    User ||--o{ Registration : "registers (1:N)"
-    Event ||--o{ Registration : "has enrollments (1:N)"
-    Registration ||--o| Attendance : "verified by (1:1)"
-    Event ||--o{ Announcement : "broadcasts (1:N)"
-    User ||--o{ Announcement : "authors (1:N)"
+%% -------------------------------------------------------------------------
+%% CHEN NOTATION STRUCTURAL SUMMARY:
+%% -------------------------------------------------------------------------
+%% 1. STRONG ENTITY SETS (Rectangles):
+%%    - USER: [id(PK), name, email(UK), password, role, rollNumber, department, semester, phone, createdAt, updatedAt]
+%%    - EVENT: [id(PK), title, description, location, category, capacity, price, coordinator, department, startDate, endDate, status, featured, tags(Multivalued Array)]
+%%    - REGISTRATION: [id(PK), qrToken(UK), status, department, semester, notes, cancellationReason, createdAt]
+%%    - ANNOUNCEMENT: [id(PK), title, message, createdAt, updatedAt]
+%%
+%% 2. WEAK ENTITY SET (Double Rectangle):
+%%    - ATTENDANCE: [[id(PK), checkedInAt, registrationId(FK)]]
+%%      Dependent on identifying parent REGISTRATION.
+%%
+%% 3. RELATIONSHIP SETS (Diamonds):
+%%    - Organizes:    USER (1) <---> (N) EVENT
+%%    - Registers:    USER (1) <---> (N) REGISTRATION
+%%    - Includes:     EVENT (1) <---> (N) REGISTRATION
+%%    - Broadcasts:   EVENT (1) <---> (N) ANNOUNCEMENT
+%%    - Authors:      USER (1) <---> (N) ANNOUNCEMENT
+%%
+%% 4. IDENTIFYING RELATIONSHIP (Double Diamond):
+%%    - Verifies:     REGISTRATION (1) <---> (1) ATTENDANCE
+%%      (Total participation from ATTENDANCE indicated by double line)
+%%
+%% 5. MULTIVALUED ATTRIBUTE (Double Oval):
+%%    - Event.tags:   PostgreSQL native TEXT[] array of topic tags
+%% -------------------------------------------------------------------------
+
+erDiagram
+    User ||--o{ Event : "Organizes (1:N)"
+    User ||--o{ Registration : "Registers (1:N)"
+    Event ||--o{ Registration : "Includes (1:N)"
+    Registration ||--|| Attendance : "Verifies [1:1 Identifying]"
+    Event ||--o{ Announcement : "Broadcasts (1:N)"
+    User ||--o{ Announcement : "Authors (1:N)"
 
     User {
-        string id PK "UUID"
-        string name "Full Name"
+        string id PK "UUID (Underlined Key)"
         string email UK "Unique Institutional Email"
-        string password "Bcrypt Hash"
+        string name "Full Name"
+        string password "Bcrypt Password Hash"
         Role role "STUDENT | ORGANIZER | ADMIN"
         string rollNumber "University Roll Number (URN)"
         string department "Academic Department"
@@ -26,7 +55,7 @@ erDiagram
     }
 
     Event {
-        string id PK "UUID"
+        string id PK "UUID (Underlined Key)"
         string title "Event Headline"
         string description "Detailed Event Content"
         string location "Campus Venue / Hall"
@@ -36,7 +65,7 @@ erDiagram
         string coordinator "Faculty / Student Coordinator"
         boolean featured "Homepage Showcase Flag"
         string price "Ticket Pricing / Free"
-        string_array tags "PostgreSQL TEXT[] Array"
+        string_array tags "Multivalued Attribute (Double Oval)"
         datetime startDate "Event Start Timestamp"
         datetime endDate "Event Concluding Timestamp"
         datetime registrationDeadline "Registration Cut-off Timestamp"
@@ -49,7 +78,7 @@ erDiagram
     }
 
     Registration {
-        string id PK "UUID"
+        string id PK "UUID (Underlined Key)"
         string studentId FK "References User.id"
         string eventId FK "References Event.id"
         string qrToken UK "Unique HMAC Ticket Pass Token"
@@ -63,13 +92,13 @@ erDiagram
     }
 
     Attendance {
-        string id PK "UUID"
-        string registrationId FK,UK "References Registration.id (Unique 1:1)"
+        string id PK "UUID (Underlined Key - Weak Entity)"
+        string registrationId FK_UK "References Registration.id (Unique 1:1)"
         datetime checkedInAt "Venue Entry Verification Timestamp"
     }
 
     Announcement {
-        string id PK "UUID"
+        string id PK "UUID (Underlined Key)"
         string eventId FK "References Event.id"
         string creatorId FK "References User.id"
         string title "Announcement Headline"
